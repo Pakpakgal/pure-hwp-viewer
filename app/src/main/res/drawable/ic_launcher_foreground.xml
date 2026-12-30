@@ -4,15 +4,40 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 깔끔한 흰색 문서 아이콘 -->
+
+    <!-- 안전 영역(66x66) 중앙에 여유 있게 배치된 문서 아이콘 (44x50) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M34,26h28l12,12v44c0,2.2 -1.8,4 -4,4H34c-2.2,0 -4,-1.8 -4,-4V30C30,27.8 31.8,26 34,26z" />
+        android:pathData="M36,29h28l12,12v34c0,2.2 -1.8,4 -4,4H36c-2.2,0 -4,-1.8 -4,-4V33C32,30.8 33.8,29 36,29z" />
+
+    <!-- 접힌 우상단 모서리 -->
     <path
-        android:fillColor="#DBEAFE"
-        android:pathData="M62,26v12h12L62,26z" />
-    <!-- 문서 텍스트 라인 -->
+        android:fillColor="#BFDBFE"
+        android:pathData="M64,29v12h12L64,29z" />
+
+    <!-- 상단 문서 텍스트 라인 -->
     <path
-        android:fillColor="#2563EB"
-        android:pathData="M38,48h32v4H38zM38,58h32v4H38zM38,68h22v4H38z" />
+        android:fillColor="#93C5FD"
+        android:pathData="M38,43.5h20v3H38zM38,49.5h30v3H38z" />
+
+    <!-- HWP 뱃지 배경 -->
+    <path
+        android:fillColor="#1E40AF"
+        android:pathData="M39,57h30c1.65,0 3,1.35 3,3v10c0,1.65 -1.35,3 -3,3H39c-1.65,0 -3,-1.35 -3,-3V60C36,58.35 37.35,57 39,57z" />
+
+    <!-- H -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39.5,60.5h1.8v9h-1.8zM44.7,60.5h1.8v9h-1.8zM41.3,64.1h3.4v1.7h-3.4z" />
+
+    <!-- W -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.5,60.5h1.9l1.4,6.4l1.5,-6.4h1.5l1.5,6.4l1.4,-6.4h1.8l-2.2,9h-1.8l-1.5,-6.0l-1.5,6.0h-1.8z" />
+
+    <!-- P -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M61.5,60.5h4.4c1.6,0 2.6,1.1 2.6,2.8c0,1.7 -1.0,2.8 -2.6,2.8h-2.6v3.4h-1.8zM63.3,62.1v2.4h2.3c0.7,0 1.1,-0.5 1.1,-1.2c0,-0.7 -0.4,-1.2 -1.1,-1.2z" />
 </vector>
