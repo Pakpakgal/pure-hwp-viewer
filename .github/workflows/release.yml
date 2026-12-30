@@ -33,8 +33,21 @@ jobs:
           chmod +x scripts/fetch-assets.sh
           ./scripts/fetch-assets.sh
 
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ runner.temp }}/release.jks"
+
       - name: Build Release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease --no-daemon
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/release.jks"
 
       - name: Prepare APK artifact
         id: apk

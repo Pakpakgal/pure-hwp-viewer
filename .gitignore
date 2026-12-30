@@ -7,6 +7,8 @@ app/build/
 *.ap_
 *.dex
 *.class
+*.jks
+*.keystore
 local.properties
 .idea/
 *.iml
