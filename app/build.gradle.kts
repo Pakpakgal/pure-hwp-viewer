@@ -11,8 +11,8 @@ android {
         applicationId = "com.pakpakgal.purehwp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
     }
 
     buildFeatures {
@@ -23,11 +23,11 @@ android {
     productFlavors {
         create("github") {
             dimension = "distribution"
-            buildConfigField("boolean", "IS_GALAXY_STORE", "false")
+            buildConfigField("String", "STORE_CHANNEL", "\"github\"")
         }
-        create("galaxyStore") {
+        create("playStore") {
             dimension = "distribution"
-            buildConfigField("boolean", "IS_GALAXY_STORE", "true")
+            buildConfigField("String", "STORE_CHANNEL", "\"playStore\"")
         }
     }
 

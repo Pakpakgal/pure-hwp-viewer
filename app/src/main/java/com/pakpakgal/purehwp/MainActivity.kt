@@ -635,20 +635,27 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun checkForUpdates() {
-            if (BuildConfig.IS_GALAXY_STORE) {
+            if (BuildConfig.STORE_CHANNEL == "playStore") {
                 runOnUiThread {
                     try {
-                        val intent = Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("samsungapps://ProductDetail/$packageName")
+                        startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
                         )
-                        startActivity(intent)
                     } catch (_: Exception) {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "갤럭시 스토어에서 최신 버전을 확인해 주세요.",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        try {
+                            startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+                                )
+                            )
+                        } catch (__: Exception) {
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Google Play 스토어에서 최신 버전을 확인해 주세요.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
                 }
             } else {
