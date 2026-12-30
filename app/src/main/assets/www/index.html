@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <title>PureHWP 뷰어</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 상단 툴바 -->
+  <header id="toolbar" class="toolbar no-print">
+    <div class="toolbar-left">
+      <button id="btn-open" class="icon-btn" title="파일 열기" aria-label="파일 열기">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+      </button>
+      <div class="doc-title-wrap">
+        <span id="doc-title" class="doc-title">PureHWP 뷰어</span>
+        <span id="page-indicator" class="page-badge hidden">0 / 0</span>
+      </div>
+    </div>
+    <div class="toolbar-right">
+      <button id="btn-search-toggle" class="icon-btn hidden" title="본문 검색" aria-label="본문 검색">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+      </button>
+      <button id="btn-pdf" class="icon-btn hidden" title="PDF 저장 / 인쇄" aria-label="PDF 저장">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="12" y1="18" x2="12" y2="12"/>
+          <polyline points="9 15 12 18 15 15"/>
+        </svg>
+      </button>
+      <button id="btn-fonts" class="icon-btn" title="폰트 설정" aria-label="폰트 설정">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 7 4 4 20 4 20 7"/>
+          <line x1="9" y1="20" x2="15" y2="20"/>
+          <line x1="12" y1="4" x2="12" y2="20"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 검색 바 -->
+  <div id="search-bar" class="search-bar hidden no-print">
+    <input id="search-input" type="search" placeholder="문서 내 텍스트 검색..." autocomplete="off" />
+    <span id="search-count" class="search-count">0/0</span>
+    <button id="btn-search-prev" class="icon-btn small" title="이전 결과" aria-label="이전 결과">▲</button>
+    <button id="btn-search-next" class="icon-btn small" title="다음 결과" aria-label="다음 결과">▼</button>
+    <button id="btn-search-close" class="icon-btn small" title="닫기" aria-label="닫기">✕</button>
+  </div>
+
+  <!-- 상태 / 로딩 토스트 -->
+  <div id="status-banner" class="status-banner hidden no-print"></div>
+
+  <!-- 메인 뷰어 영역 -->
+  <main id="viewer-container" class="viewer-container">
+    <!-- 빈 화면 (파일 열기 안내) -->
+    <section id="empty-state" class="empty-state no-print">
+      <div class="empty-card">
+        <div class="empty-icon">📄</div>
+        <h1>PureHWP 뷰어</h1>
+        <p class="empty-desc">광고·편집 기능 없이 가볍고 깔끔하게<br/>한글(<code>.hwp</code>, <code>.hwpx</code>) 문서를 원본 그대로 봅니다.</p>
+        <button id="btn-open-hero" class="primary-btn">한글 파일 열기</button>
+        <div class="empty-tips">
+          <p>• 카카오톡·내 파일에서 한글 파일을 누르면 바로 열립니다.</p>
+          <p>• 우측 상단 <strong>T</strong> 버튼에서 PC 폰트(<code>.ttf</code>/<code>.otf</code>)를 추가하면 100% 원본 폰트로 볼 수 있습니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 렌더링된 SVG 페이지 목록 -->
+    <div id="pages" class="pages hidden"></div>
+  </main>
+
+  <!-- 하단 줌 컨트롤 (문서 열렸을 때만 표시) -->
+  <div id="zoom-controls" class="zoom-controls hidden no-print">
+    <button id="btn-zoom-out" class="zoom-btn" aria-label="축소">−</button>
+    <button id="btn-zoom-fit" class="zoom-btn zoom-label" aria-label="화면 맞춤">100%</button>
+    <button id="btn-zoom-in" class="zoom-btn" aria-label="확대">+</button>
+  </div>
+
+  <!-- 폰트 설정 모달 -->
+  <div id="font-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>폰트 설정</h2>
+        <button id="btn-font-close" class="icon-btn small" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-help">
+          기본 내장된 오픈소스 한글 폰트(나눔고딕·나눔명조)가 자동 매핑됩니다.<br/>
+          PC에 있는 원본 폰트(<code>맑은 고딕</code>, <code>함초롬바탕</code>, <code>바탕</code> 등) <code>.ttf</code>/<code>.otf</code> 파일을 추가하면 더 정확하게 표시됩니다.
+        </p>
+
+        <div class="modal-actions">
+          <button id="btn-add-fonts" class="primary-btn full-width">+ 폰트 파일 추가 (.ttf / .otf)</button>
+        </div>
+
+        <div class="font-section">
+          <h3>추가된 사용자 폰트 (<span id="user-font-count">0</span>)</h3>
+          <ul id="user-font-list" class="font-list"></ul>
+        </div>
+
+        <div id="doc-font-section" class="font-section hidden">
+          <h3>현재 문서에서 사용된 폰트</h3>
+          <ul id="doc-font-list" class="font-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 브라우저 테스트용 숨김 파일 입력 -->
+  <input type="file" id="fallback-file-input" accept=".hwp,.hwpx" class="hidden" />
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Gradle & Android build outputs
+.gradle/
+build/
+app/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Downloaded WASM & bundled fonts (fetched automatically by scripts/fetch-assets.sh)
+app/src/main/assets/www/rhwp/
+app/src/main/assets/www/fonts/
