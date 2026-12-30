@@ -1,4 +1,4 @@
-# 엄마hwp뷰어 (Simple HWP Viewer for Android)
+# 엄마HWP뷰어 (Simple HWP Viewer for Android)
 
 갤럭시(안드로이드)에서 광고·편집 기능·외부 서버 전송 없이 **한글(`.hwp`, `.hwpx`) 문서를 원본 그대로 가볍게 열람**할 수 있는 오픈소스 뷰어입니다.
 

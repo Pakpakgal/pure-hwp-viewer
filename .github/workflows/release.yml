@@ -61,9 +61,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.apk.outputs.tag }}
-          name: 엄마hwp뷰어 (${{ steps.apk.outputs.tag }})
+          name: 엄마HWP뷰어 (${{ steps.apk.outputs.tag }})
           body: |
-            ### 엄마hwp뷰어 (Android / Galaxy)
+            ### 엄마HWP뷰어 (Android / Galaxy)
             - 편집 기능·광고·외부 전송 없는 순수 HWP / HWPX 뷰어
             - 내장 OFL 한글 폰트(나눔고딕·나눔명조) 자동 매핑 + 사용자 로컬 폰트(`.ttf`/`.otf`) 추가 지원
             - 본문 텍스트 검색 및 하이라이트
