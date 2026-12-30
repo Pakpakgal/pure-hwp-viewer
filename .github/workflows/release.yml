@@ -37,19 +37,19 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "${{ runner.temp }}/release.jks"
 
-      - name: Build Release APK
+      - name: Build GitHub & Galaxy Store Release APKs
         env:
           KEYSTORE_PATH: ${{ runner.temp }}/release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleGithubRelease assembleGalaxyStoreRelease --no-daemon
 
       - name: Clean up keystore
         if: always()
         run: rm -f "${{ runner.temp }}/release.jks"
 
-      - name: Prepare APK artifact
+      - name: Prepare APK artifacts
         id: apk
         run: |
           mkdir -p dist
@@ -59,19 +59,21 @@ jobs:
           else
             TAG_NAME="v${APP_VER}"
           fi
-          APK_NAME="MomHWPViewer-${TAG_NAME}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
+          GITHUB_APK="MomHWPViewer-${TAG_NAME}.apk"
+          GALAXY_APK="MomHWPViewer-${TAG_NAME}-GalaxyStore.apk"
+          cp app/build/outputs/apk/github/release/app-github-release.apk "dist/${GITHUB_APK}"
+          cp app/build/outputs/apk/galaxyStore/release/app-galaxyStore-release.apk "dist/${GALAXY_APK}"
           echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
-          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
-          echo "apk_path=dist/${APK_NAME}" >> "$GITHUB_OUTPUT"
+          echo "github_apk=dist/${GITHUB_APK}" >> "$GITHUB_OUTPUT"
+          echo "galaxy_apk=dist/${GALAXY_APK}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK as workflow artifact
+      - name: Upload APKs as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: MomHWPViewer-${{ steps.apk.outputs.tag }}
-          path: ${{ steps.apk.outputs.apk_path }}
+          path: dist/*.apk
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APKs to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.apk.outputs.tag }}
@@ -80,11 +82,13 @@ jobs:
             ### 엄마HWP뷰어 ${{ steps.apk.outputs.tag }} (Android / Galaxy)
             - 편집 기능·광고·외부 전송 없는 순수 HWP / HWPX 뷰어
             - **톡방에 공유**: 선택한 페이지를 손실 없는 고화질 PNG로 변환해 앞번호→뒷번호 순서대로 카카오톡에 바로 공유
-            - **앱 내 자동 업데이트**: 앱 안에서 최신 GitHub 릴리즈 확인 및 원터치 APK 업데이트 지원
             - 내장 OFL 한글 폰트(나눔고딕·나눔명조) 자동 매핑 + 사용자 로컬 폰트(`.ttf`/`.otf`) 추가 지원
             - 본문 텍스트 검색 및 하이라이트, PDF 저장 / 인쇄 지원
 
-            #### 설치 방법
-            아래 **Assets**에서 `.apk` 파일을 다운로드해 갤럭시에서 실행하면 바로 설치됩니다.
-          files: ${{ steps.apk.outputs.apk_path }}
+            #### APK 안내
+            - **`MomHWPViewer-${{ steps.apk.outputs.tag }}.apk`**: 직접 설치용 (앱 내 GitHub 자동 업데이트 포함)
+            - **`MomHWPViewer-${{ steps.apk.outputs.tag }}-GalaxyStore.apk`**: 삼성 갤럭시 스토어 제출 전용 (권한 0개 · 완전 오프라인)
+          files: |
+            ${{ steps.apk.outputs.github_apk }}
+            ${{ steps.apk.outputs.galaxy_apk }}
           make_latest: true

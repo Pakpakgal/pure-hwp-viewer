@@ -635,7 +635,25 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun checkForUpdates() {
-            checkGitHubUpdates()
+            if (BuildConfig.IS_GALAXY_STORE) {
+                runOnUiThread {
+                    try {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("samsungapps://ProductDetail/$packageName")
+                        )
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "갤럭시 스토어에서 최신 버전을 확인해 주세요.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            } else {
+                checkGitHubUpdates()
+            }
         }
 
         @JavascriptInterface
