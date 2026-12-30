@@ -40,12 +40,13 @@ jobs:
         id: apk
         run: |
           mkdir -p dist
+          APP_VER="$(grep -E 'versionName\s*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             TAG_NAME="${GITHUB_REF#refs/tags/}"
           else
-            TAG_NAME="latest"
+            TAG_NAME="v${APP_VER}"
           fi
-          APK_NAME="PureHWP-${TAG_NAME}.apk"
+          APK_NAME="MomHWPViewer-${TAG_NAME}.apk"
           cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
           echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
@@ -54,7 +55,7 @@ jobs:
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: PureHWP-APK
+          name: MomHWPViewer-${{ steps.apk.outputs.tag }}
           path: ${{ steps.apk.outputs.apk_path }}
 
       - name: Publish APK to GitHub Releases
@@ -63,11 +64,12 @@ jobs:
           tag_name: ${{ steps.apk.outputs.tag }}
           name: 엄마HWP뷰어 (${{ steps.apk.outputs.tag }})
           body: |
-            ### 엄마HWP뷰어 (Android / Galaxy)
+            ### 엄마HWP뷰어 ${{ steps.apk.outputs.tag }} (Android / Galaxy)
             - 편집 기능·광고·외부 전송 없는 순수 HWP / HWPX 뷰어
+            - **톡방에 공유**: 선택한 페이지를 손실 없는 고화질 PNG로 변환해 앞번호→뒷번호 순서대로 카카오톡에 바로 공유
+            - **앱 내 자동 업데이트**: 앱 안에서 최신 GitHub 릴리즈 확인 및 원터치 APK 업데이트 지원
             - 내장 OFL 한글 폰트(나눔고딕·나눔명조) 자동 매핑 + 사용자 로컬 폰트(`.ttf`/`.otf`) 추가 지원
-            - 본문 텍스트 검색 및 하이라이트
-            - PDF 저장 / 인쇄 지원
+            - 본문 텍스트 검색 및 하이라이트, PDF 저장 / 인쇄 지원
 
             #### 설치 방법
             아래 **Assets**에서 `.apk` 파일을 다운로드해 갤럭시에서 실행하면 바로 설치됩니다.

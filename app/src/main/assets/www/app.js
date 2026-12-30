@@ -32,12 +32,22 @@ const elUserFontCount = document.getElementById('user-font-count');
 const elDocFontSection = document.getElementById('doc-font-section');
 const elDocFontList = document.getElementById('doc-font-list');
 const elFallbackFileInput = document.getElementById('fallback-file-input');
+const elVersionLabel = document.getElementById('app-version-label');
+
+// 톡방 공유 모달 요소
+const elShareModal = document.getElementById('share-modal');
+const elSharePageGrid = document.getElementById('share-page-grid');
+const elShareOrderPreview = document.getElementById('share-order-preview');
+const btnShareConfirm = document.getElementById('btn-share-confirm');
 
 const btnOpen = document.getElementById('btn-open');
 const btnOpenHero = document.getElementById('btn-open-hero');
+const btnKakaoShare = document.getElementById('btn-kakao-share');
 const btnSearchToggle = document.getElementById('btn-search-toggle');
 const btnPdf = document.getElementById('btn-pdf');
 const btnFonts = document.getElementById('btn-fonts');
+const btnUpdate = document.getElementById('btn-update');
+const btnUpdateHero = document.getElementById('btn-update-hero');
 
 // 앱 상태
 let wasmReady = false;
@@ -45,18 +55,27 @@ let currentDoc = null;
 let currentBytes = null;
 let currentFileName = '';
 let totalPages = 0;
+let currentVisiblePage = 1;
 let renderedPages = new Set();
 let zoomScale = 1.0;
 let basePageWidthPx = 0;
 let userFontsCache = [];
 
+// 공유 선택 페이지 (0-based index Set)
+let selectedSharePages = new Set();
+let isSharingInProgress = false;
+
 // 검색 상태
-let searchMatches = []; // { pageIndex, rectEl }
+let searchMatches = [];
 let currentMatchIdx = -1;
 
 let statusTimer = null;
 function showStatus(msg, autoHideMs = 0) {
   if (statusTimer) clearTimeout(statusTimer);
+  if (!msg) {
+    elStatus.classList.add('hidden');
+    return;
+  }
   elStatus.textContent = msg;
   elStatus.classList.remove('hidden');
   if (autoHideMs > 0) {
@@ -70,6 +89,14 @@ function hideStatus() {
 }
 
 async function bootstrap() {
+  // 현재 앱 버전 표시
+  if (window.AndroidBridge && typeof window.AndroidBridge.getAppVersion === 'function') {
+    try {
+      const ver = window.AndroidBridge.getAppVersion();
+      if (ver) elVersionLabel.textContent = `v${ver}`;
+    } catch (_) {}
+  }
+
   showStatus('엔진 및 폰트 준비 중...');
   try {
     const [, userFonts] = await Promise.all([
@@ -80,7 +107,6 @@ async function bootstrap() {
     wasmReady = true;
     hideStatus();
 
-    // Android 앱이 초기 Intent로 문서를 이미 대기시켜 두었다면 바로 열기
     if (window.AndroidBridge && typeof window.AndroidBridge.onViewerReady === 'function') {
       window.AndroidBridge.onViewerReady();
     }
@@ -103,7 +129,6 @@ async function openDocumentBytes(bytes, fileName) {
   clearSearchHighlights();
   closeSearchBar();
 
-  // 이전 문서 메모리 해제
   if (currentDoc) {
     try { currentDoc.free(); } catch (_) {}
     currentDoc = null;
@@ -112,8 +137,8 @@ async function openDocumentBytes(bytes, fileName) {
   currentBytes = bytes;
   currentFileName = fileName || '문서.hwp';
   renderedPages.clear();
+  currentVisiblePage = 1;
 
-  // 레이아웃 계산 전 폰트 준비 보장
   await document.fonts.ready;
 
   try {
@@ -128,18 +153,17 @@ async function openDocumentBytes(bytes, fileName) {
   elTitle.textContent = currentFileName;
   elPageBadge.textContent = `1 / ${totalPages}`;
   elPageBadge.classList.remove('hidden');
+  btnKakaoShare.classList.remove('hidden');
   btnSearchToggle.classList.remove('hidden');
   btnPdf.classList.remove('hidden');
   elZoomControls.classList.remove('hidden');
   elEmptyState.classList.add('hidden');
   elPages.classList.remove('hidden');
 
-  // 화면 너비에 맞춤 초기화
   zoomScale = 1.0;
   basePageWidthPx = Math.min(window.innerWidth - 16, 860);
   updateZoomLabel();
 
-  // 페이지 슬롯 생성
   elPages.replaceChildren();
   for (let i = 0; i < totalPages; i++) {
     const card = document.createElement('div');
@@ -150,7 +174,6 @@ async function openDocumentBytes(bytes, fileName) {
     elPages.appendChild(card);
   }
 
-  // 첫 3쪽 즉시 렌더링, 나머지는 프레임 단위로 부드럽게 점진 렌더링
   const immediateCount = Math.min(totalPages, 3);
   for (let i = 0; i < immediateCount; i++) {
     renderSinglePage(i);
@@ -221,6 +244,7 @@ window.addEventListener('scroll', () => {
         break;
       }
     }
+    currentVisiblePage = visiblePage;
     elPageBadge.textContent = `${visiblePage} / ${totalPages}`;
   });
 }, { passive: true });
@@ -244,6 +268,180 @@ document.getElementById('btn-zoom-out').addEventListener('click', () => applyZoo
 elZoomFit.addEventListener('click', () => {
   basePageWidthPx = Math.min(window.innerWidth - 16, 860);
   applyZoom(1.0);
+});
+
+// ========================
+// 톡방에 공유 (손실 없는 고화질 PNG + 다중 페이지 선택 + 앞→뒷번호 순서 검증)
+// ========================
+function openShareModal() {
+  if (!currentDoc || totalPages <= 0) return;
+
+  // 1페이지짜리 문서면 선택 모달 없이 바로 공유 실행
+  if (totalPages === 1) {
+    shareSelectedPagesToKakao([0]);
+    return;
+  }
+
+  // 기본값: 전체 페이지 선택
+  selectedSharePages = new Set();
+  for (let i = 0; i < totalPages; i++) {
+    selectedSharePages.add(i);
+  }
+  renderShareModalGrid();
+  elShareModal.classList.remove('hidden');
+}
+
+function renderShareModalGrid() {
+  elSharePageGrid.replaceChildren();
+  for (let i = 0; i < totalPages; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'share-page-chip' + (selectedSharePages.has(i) ? ' selected' : '');
+    btn.textContent = `${i + 1}쪽`;
+    btn.addEventListener('click', () => {
+      if (selectedSharePages.has(i)) selectedSharePages.delete(i);
+      else selectedSharePages.add(i);
+      btn.classList.toggle('selected', selectedSharePages.has(i));
+      updateShareOrderPreview();
+    });
+    elSharePageGrid.appendChild(btn);
+  }
+  updateShareOrderPreview();
+}
+
+function getSortedSelectedPages() {
+  // 항상 앞번호 → 뒷번호 오름차순 정렬 보장
+  return Array.from(selectedSharePages).sort((a, b) => a - b);
+}
+
+function updateShareOrderPreview() {
+  const sorted = getSortedSelectedPages();
+  if (sorted.length === 0) {
+    elShareOrderPreview.textContent = '공유할 페이지를 1개 이상 선택해주세요.';
+    btnShareConfirm.disabled = true;
+    btnShareConfirm.textContent = '톡방에 공유하기 (0장)';
+    return;
+  }
+
+  const labels = sorted.map(i => `${i + 1}쪽`);
+  const previewText = labels.length <= 12
+    ? labels.join(' → ')
+    : `${labels.slice(0, 6).join(' → ')} → … → ${labels.slice(-3).join(' → ')}`;
+
+  elShareOrderPreview.textContent = `전송 순서 (${sorted.length}장): ${previewText}`;
+  btnShareConfirm.disabled = false;
+  btnShareConfirm.textContent = `톡방에 공유하기 (${sorted.length}장 PNG)`;
+}
+
+/**
+ * 단일 페이지를 손실 없는 고화질 PNG Data URL로 렌더링합니다.
+ * Canvas 2D에 직접 그려 내장/사용자 폰트가 100% 반영되며, 흰색 배경을 깔아 다크모드에서도 선명합니다.
+ */
+function renderPageToLosslessPng(pageIdx, scale = 2.5) {
+  const rawCanvas = document.createElement('canvas');
+  currentDoc.renderPageToCanvas(pageIdx, rawCanvas, scale);
+
+  // 흰색 용지 배경 합성 (투명 배경 방지)
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = rawCanvas.width;
+  outCanvas.height = rawCanvas.height;
+  const ctx = outCanvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+  ctx.drawImage(rawCanvas, 0, 0);
+
+  const dataUrl = outCanvas.toDataURL('image/png');
+
+  // 즉시 메모리 해제
+  rawCanvas.width = 0;
+  rawCanvas.height = 0;
+  outCanvas.width = 0;
+  outCanvas.height = 0;
+
+  return dataUrl;
+}
+
+async function shareSelectedPagesToKakao(pageIndices) {
+  if (isSharingInProgress || !currentDoc) return;
+  if (!pageIndices || pageIndices.length === 0) return;
+
+  // 앞번호 → 뒷번호 오름차순 강제 정렬 및 중복 제거
+  const sortedIndices = Array.from(new Set(pageIndices)).sort((a, b) => a - b);
+
+  // JS 단 1차 순서 검증
+  for (let i = 1; i < sortedIndices.length; i++) {
+    if (sortedIndices[i] <= sortedIndices[i - 1]) {
+      showStatus('페이지 순서 검증에 실패했습니다.', 3000);
+      return;
+    }
+  }
+
+  if (!window.AndroidBridge || typeof window.AndroidBridge.beginShareSession !== 'function') {
+    showStatus('안드로이드 앱에서 톡방 공유가 가능합니다.', 2500);
+    return;
+  }
+
+  isSharingInProgress = true;
+  elShareModal.classList.add('hidden');
+
+  try {
+    await document.fonts.ready;
+    window.AndroidBridge.beginShareSession();
+
+    // 페이지 수가 많을 때도 메모리 안정성을 위해 고화질(2.5x / 15쪽 초과는 2.0x) 유지
+    const renderScale = sortedIndices.length > 15 ? 2.0 : 2.5;
+    const expectedPageNums = [];
+
+    for (let seq = 0; seq < sortedIndices.length; seq++) {
+      const pageIdx = sortedIndices[seq];
+      const pageNum = pageIdx + 1;
+      showStatus(`고화질 PNG 변환 중... (${seq + 1}/${sortedIndices.length} · ${pageNum}쪽)`);
+
+      // UI 페인트 여유 확보
+      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
+      const pngDataUrl = renderPageToLosslessPng(pageIdx, renderScale);
+      const ok = window.AndroidBridge.addSharePagePng(seq, pageNum, pngDataUrl);
+      if (!ok) {
+        throw new Error(`${pageNum}쪽 PNG 저장에 실패했습니다.`);
+      }
+      expectedPageNums.push(pageNum);
+    }
+
+    showStatus('순서 검증 후 카카오톡 열기...');
+    const resJson = window.AndroidBridge.commitShareToKakao(JSON.stringify(expectedPageNums));
+    const res = JSON.parse(resJson || '{}');
+    if (!res.ok) {
+      throw new Error(res.error || '공유 실행 중 오류가 발생했습니다.');
+    }
+    hideStatus();
+  } catch (err) {
+    console.error(err);
+    showStatus(`공유 오류: ${String(err.message || err)}`, 4000);
+  } finally {
+    isSharingInProgress = false;
+  }
+}
+
+btnKakaoShare.addEventListener('click', openShareModal);
+document.getElementById('btn-share-close').addEventListener('click', () => elShareModal.classList.add('hidden'));
+elShareModal.addEventListener('click', (e) => {
+  if (e.target === elShareModal) elShareModal.classList.add('hidden');
+});
+document.getElementById('btn-share-all').addEventListener('click', () => {
+  selectedSharePages = new Set(Array.from({ length: totalPages }, (_, i) => i));
+  renderShareModalGrid();
+});
+document.getElementById('btn-share-current').addEventListener('click', () => {
+  selectedSharePages = new Set([Math.max(0, Math.min(totalPages - 1, currentVisiblePage - 1))]);
+  renderShareModalGrid();
+});
+document.getElementById('btn-share-none').addEventListener('click', () => {
+  selectedSharePages.clear();
+  renderShareModalGrid();
+});
+btnShareConfirm.addEventListener('click', () => {
+  shareSelectedPagesToKakao(getSortedSelectedPages());
 });
 
 // ========================
@@ -276,7 +474,6 @@ function performSearch(query) {
   }
 
   ensureAllPagesRendered();
-
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   for (let p = 0; p < elPages.children.length; p++) {
@@ -298,7 +495,6 @@ function performSearch(query) {
 
         let box = null;
         try {
-          // 정확한 부분 문자열 위치 계산 시도
           const startPt = textEl.getStartPositionOfChar(idx);
           const endPt = textEl.getEndPositionOfChar(idx + q.length - 1);
           const bbox = textEl.getBBox();
@@ -346,7 +542,6 @@ function performSearch(query) {
 
 function jumpToMatch(index) {
   if (!searchMatches.length) return;
-  // 이전 활성 하이라이트 복원
   if (currentMatchIdx >= 0 && searchMatches[currentMatchIdx]) {
     searchMatches[currentMatchIdx].rectEl.setAttribute('fill', 'rgba(250, 204, 21, 0.45)');
   }
@@ -398,6 +593,20 @@ btnPdf.addEventListener('click', () => {
     }
   });
 });
+
+// ========================
+// 앱 내 업데이트 확인
+// ========================
+function requestCheckUpdate() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.checkForUpdates === 'function') {
+    window.AndroidBridge.checkForUpdates();
+  } else {
+    showStatus('안드로이드 앱에서 자동 업데이트를 지원합니다.', 2500);
+  }
+}
+
+btnUpdate.addEventListener('click', requestCheckUpdate);
+btnUpdateHero.addEventListener('click', requestCheckUpdate);
 
 // ========================
 // 파일 열기 & 폰트 모달
@@ -534,6 +743,10 @@ window.onNativeFontsUpdated = async () => {
   } else {
     hideStatus();
   }
+};
+
+window.onNativeStatus = (msg, autoHideMs) => {
+  showStatus(msg, autoHideMs);
 };
 
 bootstrap();

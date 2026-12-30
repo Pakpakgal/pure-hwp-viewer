@@ -21,13 +21,16 @@
       </div>
     </div>
     <div class="toolbar-right">
+      <button id="btn-kakao-share" class="kakao-pill-btn hidden" title="톡방에 공유" aria-label="톡방에 공유">
+        톡방에 공유
+      </button>
       <button id="btn-search-toggle" class="icon-btn hidden" title="본문 검색" aria-label="본문 검색">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
       </button>
       <button id="btn-pdf" class="icon-btn hidden" title="PDF 저장 / 인쇄" aria-label="PDF 저장">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
           <polyline points="14 2 14 8 20 8"/>
           <line x1="12" y1="18" x2="12" y2="12"/>
@@ -35,10 +38,16 @@
         </svg>
       </button>
       <button id="btn-fonts" class="icon-btn" title="폰트 설정" aria-label="폰트 설정">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="4 7 4 4 20 4 20 7"/>
           <line x1="9" y1="20" x2="15" y2="20"/>
           <line x1="12" y1="4" x2="12" y2="20"/>
+        </svg>
+      </button>
+      <button id="btn-update" class="icon-btn" title="앱 업데이트 확인" aria-label="앱 업데이트 확인">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"/>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
         </svg>
       </button>
     </div>
@@ -64,9 +73,13 @@
         <div class="empty-icon">📄</div>
         <h1>엄마HWP뷰어</h1>
         <p class="empty-desc">광고·편집 기능 없이 가볍고 깔끔하게<br/>한글(<code>.hwp</code>, <code>.hwpx</code>) 문서를 원본 그대로 봅니다.</p>
-        <button id="btn-open-hero" class="primary-btn">한글 파일 열기</button>
+        <div class="empty-actions">
+          <button id="btn-open-hero" class="primary-btn full-width">한글 파일 열기</button>
+          <button id="btn-update-hero" class="secondary-btn full-width">업데이트 확인 (<span id="app-version-label">v1.1.0</span>)</button>
+        </div>
         <div class="empty-tips">
           <p>• 카카오톡·내 파일에서 한글 파일을 누르면 바로 열립니다.</p>
+          <p>• 문서를 연 뒤 <strong>톡방에 공유</strong>를 누르면 고화질 PNG로 원하는 페이지만 순서대로 보낼 수 있습니다.</p>
           <p>• 우측 상단 <strong>T</strong> 버튼에서 PC 폰트(<code>.ttf</code>/<code>.otf</code>)를 추가하면 100% 원본 폰트로 볼 수 있습니다.</p>
         </div>
       </div>
@@ -81,6 +94,36 @@
     <button id="btn-zoom-out" class="zoom-btn" aria-label="축소">−</button>
     <button id="btn-zoom-fit" class="zoom-btn zoom-label" aria-label="화면 맞춤">100%</button>
     <button id="btn-zoom-in" class="zoom-btn" aria-label="확대">+</button>
+  </div>
+
+  <!-- 톡방 공유 페이지 선택 모달 -->
+  <div id="share-modal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>톡방에 공유할 페이지 선택</h2>
+        <button id="btn-share-close" class="icon-btn small" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-help">
+          선택한 페이지를 <strong>손실 없는 고화질 PNG</strong>로 변환하여<br/>
+          <strong>앞번호 → 뒷번호 순서대로</strong> 카카오톡에 공유합니다.
+        </p>
+
+        <div class="share-quick-actions">
+          <button id="btn-share-all" class="chip-action-btn">전체 선택</button>
+          <button id="btn-share-current" class="chip-action-btn">현재 쪽만</button>
+          <button id="btn-share-none" class="chip-action-btn">선택 해제</button>
+        </div>
+
+        <div id="share-page-grid" class="share-page-grid"></div>
+
+        <div id="share-order-preview" class="share-order-preview">선택된 페이지가 없습니다.</div>
+
+        <button id="btn-share-confirm" class="kakao-confirm-btn full-width" disabled>
+          톡방에 공유하기 (0장)
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- 폰트 설정 모달 -->
